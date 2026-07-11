@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import * as express from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -10,6 +11,14 @@ async function bootstrap() {
     origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
     credentials: true,
   });
+
+  // The Clerk webhook needs the raw request body to verify its svix
+  // signature (see webhooks/clerk-webhook.controller.ts). Registering
+  // express.raw() for just this path, before Nest's own JSON body
+  // parser runs, is what makes req.body a Buffer instead of parsed JSON
+  // on that one route only — every other route still gets normal JSON.
+  app.use('/api/v1/webhooks/clerk', express.raw({ type: 'application/json' }));
+
   // ValidationPipe + class-validator DTOs = every request is validated
   // at the edge, before it ever reaches a service. Whitelist strips
   // unknown fields instead of erroring, forbidNonWhitelisted rejects them.

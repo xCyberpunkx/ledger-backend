@@ -34,30 +34,19 @@ enum InviteStatus {
   REVOKED
 }
 
-// A user account. NOT scoped to an org — org access is granted via Membership.
+// User is a mirror of a Clerk identity, not a credential store — Clerk
+// owns passwords, sessions, and refresh tokens. We keep our own row so
+// Membership/ProjectAssignment/etc. can foreign-key to something stable
+// in our own DB, and so a user exists here even before their first request.
 model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
-  passwordHash      String
-  name              String
-  emailVerifiedAt   DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id          String   @id @default(cuid())
+  clerkUserId String   @unique
+  email       String   @unique
+  name        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  memberships       Membership[]
-  refreshTokens     RefreshToken[]
-}
-
-model RefreshToken {
-  id        String   @id @default(cuid())
-  tokenHash String
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime @default(now())
-
-  @@index([userId])
+  memberships Membership[]
 }
 
 // The tenant boundary. Everything else hangs off an Organization.
