@@ -48,12 +48,16 @@ export class ClerkWebhookController {
           where: { clerkUserId: data.id },
           update: {
             email: data.email_addresses?.[0]?.email_address ?? '',
-            name: `${data.first_name ?? ''} ${data.last_name ?? ''}`.trim() || 'Unnamed',
+            name:
+              `${data.first_name ?? ''} ${data.last_name ?? ''}`.trim() ||
+              'Unnamed',
           },
           create: {
             clerkUserId: data.id,
             email: data.email_addresses?.[0]?.email_address ?? '',
-            name: `${data.first_name ?? ''} ${data.last_name ?? ''}`.trim() || 'Unnamed',
+            name:
+              `${data.first_name ?? ''} ${data.last_name ?? ''}`.trim() ||
+              'Unnamed',
           },
         });
         break;

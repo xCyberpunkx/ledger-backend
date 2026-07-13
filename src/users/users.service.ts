@@ -13,7 +13,11 @@ export class UsersService {
   // creating this row, but webhooks can be delayed, retried, or (in local
   // dev without a public URL) never arrive at all. This makes the first
   // authenticated request self-healing instead of a hard failure.
-  upsertFromClerk(params: { clerkUserId: string; email: string; name: string }) {
+  upsertFromClerk(params: {
+    clerkUserId: string;
+    email: string;
+    name: string;
+  }) {
     return this.prisma.user.upsert({
       where: { clerkUserId: params.clerkUserId },
       update: { email: params.email, name: params.name },

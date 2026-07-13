@@ -6,7 +6,10 @@ import { PrismaClient } from '@prisma/client';
 // PrismaClient directly — that's what makes it mockable in unit tests
 // and keeps a single connection pool for the whole app.
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
   async onModuleInit() {
     await this.$connect();
   }

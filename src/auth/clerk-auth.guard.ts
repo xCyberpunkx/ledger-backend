@@ -7,7 +7,9 @@ import {
 import { verifyToken, createClerkClient } from '@clerk/backend';
 import { UsersService } from '../users/users.service';
 
-const clerkClient = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+const clerkClient = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY,
+});
 
 // This is the NestJS equivalent of what Clerk's Next.js middleware does
 // on the frontend: read the Authorization header, verify the JWT's
@@ -48,7 +50,9 @@ export class ClerkAuthGuard implements CanActivate {
       user = await this.usersService.upsertFromClerk({
         clerkUserId,
         email: clerkUser.emailAddresses[0]?.emailAddress ?? '',
-        name: `${clerkUser.firstName ?? ''} ${clerkUser.lastName ?? ''}`.trim() || 'Unnamed',
+        name:
+          `${clerkUser.firstName ?? ''} ${clerkUser.lastName ?? ''}`.trim() ||
+          'Unnamed',
       });
     }
 
