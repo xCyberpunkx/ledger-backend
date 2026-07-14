@@ -4,25 +4,28 @@ import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 import { OrganizationsController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
 import { OrgRoleGuard } from './guards/org-role.guard';
+import { TeamInvitesController } from './invites/team-invites.controller';
+import { InviteAcceptController } from './invites/invite-accept.controller';
+import { TeamInvitesService } from './invites/team-invites.service';
 
-// @UseGuards(ClerkAuthGuard) references the class directly, not through
-// constructor injection — Nest resolves that through a different path
-// than normal DI, one that does NOT reliably reuse AuthModule's @Global()
-// singleton the way constructor-injected providers (like PrismaService)
-// do. Rather than fight that, this module gets its own direct access to
-// everything ClerkAuthGuard's constructor needs: UsersModule imported
-// here, ClerkAuthGuard registered as a provider here. Nest builds a
-// second instance scoped to this module — harmless, since the guard is
-// stateless — instead of trying (and failing) to find one elsewhere.
-//
-// IMPORTANT for V2+: any new module using @UseGuards(ClerkAuthGuard)
-// needs this same pattern — imports: [UsersModule], providers include
-// ClerkAuthGuard — not just `imports: [AuthModule]`. Global modules
-// don't save you here.
+// imports: [UsersModule] + ClerkAuthGuard as a local provider — proven
+// fix for the DI issue from last session. UsersModule is @Global() now
+// too (see users.module.ts), which should make this belt-and-suspenders
+// rather than strictly required, but keeping the explicit pattern here
+// since it's the one actually confirmed working against a real app boot.
 @Module({
   imports: [UsersModule],
-  controllers: [OrganizationsController],
-  providers: [OrganizationsService, OrgRoleGuard, ClerkAuthGuard],
+  controllers: [
+    OrganizationsController,
+    TeamInvitesController,
+    InviteAcceptController,
+  ],
+  providers: [
+    OrganizationsService,
+    OrgRoleGuard,
+    ClerkAuthGuard,
+    TeamInvitesService,
+  ],
   exports: [OrganizationsService],
 })
 export class OrganizationsModule {}

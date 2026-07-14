@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { OrganizationsModule } from './organizations/organizations.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
@@ -15,11 +16,12 @@ import { OrganizationsModule } from './organizations/organizations.module';
     AuthModule,
     UsersModule,
     WebhooksModule,
+    EmailModule,
     OrganizationsModule,
     // V2 adds: ClientsModule, ProjectsModule
     // V3 adds: TasksModule, MilestonesModule
     // V4 adds: FilesModule, CommentsModule
-    // V5 adds: ActivityModule, NotificationsModule
+    // V5 adds: ActivityModule, NotificationsModule (reuses EmailModule)
     // V6 adds: DashboardModule, SearchModule
     // V7 adds: PortalModule
   ],

@@ -49,10 +49,16 @@ export class OrgRoleGuard implements CanActivate {
       throw new ForbiddenException('Not a member of this organization');
     }
 
-    const requiredRoles = this.reflector.get<OrgRole[]>(
-      ROLES_KEY,
+    // getAllAndOverride checks the handler (method) first, then falls
+    // back to the class — @Roles() applied either place now works.
+    // Method-level-only lookup (context.getHandler() alone) is why
+    // TeamInvitesController's class-level @Roles() was silently never
+    // read: getHandler() only sees metadata set on that specific route
+    // method, never metadata set on the controller class itself.
+    const requiredRoles = this.reflector.getAllAndOverride<OrgRole[]>(ROLES_KEY, [
       context.getHandler(),
-    );
+      context.getClass(),
+    ]);
     if (requiredRoles?.length && !requiredRoles.includes(membership.role)) {
       throw new ForbiddenException('Insufficient role for this action');
     }

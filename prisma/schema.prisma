@@ -60,6 +60,7 @@ model Organization {
   memberships Membership[]
   clients     Client[]
   projects    Project[]
+  teamInvites TeamInvite[]
 }
 
 // Join table User <-> Organization. Role lives HERE, not on User,
@@ -81,6 +82,30 @@ model Membership {
 
   @@unique([userId, organizationId])
   @@index([organizationId])
+}
+
+// Mirrors ClientPortalInvite's shape deliberately: a pending, token-based
+// invite is NOT a Membership. It converts into one only on acceptance,
+// which requires signing in with the exact invited email via Clerk —
+// Membership always means a real, active relationship to a real User,
+// never a placeholder for someone who hasn't signed up yet.
+model TeamInvite {
+  id             String       @id @default(cuid())
+  organizationId String
+  email          String
+  role           OrgRole      @default(MEMBER)
+  status         InviteStatus @default(PENDING)
+  token          String       @unique @default(cuid())
+  invitedBy      String // Membership.id of whoever sent it, not User.id —
+  // consistent with role living on Membership: "who invited you" is a
+  // fact about their relationship to THIS org, not about them globally.
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+  @@index([token])
 }
 
 // A contact record first. Portal login is a separate, deliberate step.
