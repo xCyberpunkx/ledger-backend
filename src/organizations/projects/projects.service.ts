@@ -39,15 +39,23 @@ export class ProjectsService {
   // the result differs, not the endpoint. No special-casing at the
   // controller/guard level; the guard only proves org membership, this
   // is what decides how much of it you see.
+  //
+  // Includes client { id, name } — not the full Client record, just
+  // enough for a MEMBER to see which client their assigned project is
+  // for, without needing OWNER/ADMIN-only access to /clients. Knowing
+  // "this project is for Acme Co" is core to doing the work; the rest
+  // of Acme's contact record (email, other projects) isn't.
   findAll(organizationId: string, membershipId: string, role: OrgRole) {
     if (role === OrgRole.OWNER || role === OrgRole.ADMIN) {
       return this.prisma.project.findMany({
         where: { organizationId },
+        include: { client: { select: { id: true, name: true } } },
         orderBy: { createdAt: 'desc' },
       });
     }
     return this.prisma.project.findMany({
       where: { organizationId, assignments: { some: { membershipId } } },
+      include: { client: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -60,6 +68,7 @@ export class ProjectsService {
   ) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, organizationId },
+      include: { client: { select: { id: true, name: true } } },
     });
     if (!project) throw new NotFoundException('Project not found');
 
