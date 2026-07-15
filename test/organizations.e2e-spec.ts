@@ -17,14 +17,26 @@ describe('Organizations — tenant isolation (TEST-01, ORG-01, ORG-03)', () => {
 
     const stamp = Date.now();
     userA = await prisma.user.create({
-      data: { clerkUserId: `test-clerk-a-${stamp}`, email: `a-${stamp}@test.ledger.dev`, name: 'User A' },
+      data: {
+        clerkUserId: `test-clerk-a-${stamp}`,
+        email: `a-${stamp}@test.ledger.dev`,
+        name: 'User A',
+      },
     });
     userB = await prisma.user.create({
-      data: { clerkUserId: `test-clerk-b-${stamp}`, email: `b-${stamp}@test.ledger.dev`, name: 'User B' },
+      data: {
+        clerkUserId: `test-clerk-b-${stamp}`,
+        email: `b-${stamp}@test.ledger.dev`,
+        name: 'User B',
+      },
     });
 
-    orgA = await prisma.organization.create({ data: { name: 'Org A', slug: `org-a-${stamp}` } });
-    orgB = await prisma.organization.create({ data: { name: 'Org B', slug: `org-b-${stamp}` } });
+    orgA = await prisma.organization.create({
+      data: { name: 'Org A', slug: `org-a-${stamp}` },
+    });
+    orgB = await prisma.organization.create({
+      data: { name: 'Org B', slug: `org-b-${stamp}` },
+    });
     createdOrgIds.push(orgA.id, orgB.id);
 
     await prisma.membership.create({
@@ -34,18 +46,24 @@ describe('Organizations — tenant isolation (TEST-01, ORG-01, ORG-03)', () => {
       data: { userId: userB.id, organizationId: orgB.id, role: 'OWNER' },
     });
   }, 30000); // Nest module compilation + first DB connection routinely exceeds
-             // Jest's 5s default hook timeout — this isn't a hang, it's a
-             // cold start. If this still times out at 30s, that IS a real
-             // connectivity problem, not just slowness.
+  // Jest's 5s default hook timeout — this isn't a hang, it's a
+  // cold start. If this still times out at 30s, that IS a real
+  // connectivity problem, not just slowness.
 
   afterAll(async () => {
     // beforeAll can fail before `prisma`/`app` are assigned — without this
     // guard, a failure up there produces a second, more confusing crash
     // down here instead of just reporting the original failure.
     if (prisma) {
-      await prisma.membership.deleteMany({ where: { organizationId: { in: createdOrgIds } } });
-      await prisma.organization.deleteMany({ where: { id: { in: createdOrgIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: [userA?.id, userB?.id].filter(Boolean) } } });
+      await prisma.membership.deleteMany({
+        where: { organizationId: { in: createdOrgIds } },
+      });
+      await prisma.organization.deleteMany({
+        where: { id: { in: createdOrgIds } },
+      });
+      await prisma.user.deleteMany({
+        where: { id: { in: [userA?.id, userB?.id].filter(Boolean) } },
+      });
     }
     if (app) await app.close();
   }, 30000);
@@ -74,7 +92,9 @@ describe('Organizations — tenant isolation (TEST-01, ORG-01, ORG-03)', () => {
   });
 
   it('rejects a request with no user context at all', async () => {
-    const res = await request(app.getHttpServer()).get(`/api/v1/organizations/${orgA.id}/members`);
+    const res = await request(app.getHttpServer()).get(
+      `/api/v1/organizations/${orgA.id}/members`,
+    );
     expect(res.status).toBe(403);
   });
 
@@ -88,7 +108,12 @@ describe('Organizations — tenant isolation (TEST-01, ORG-01, ORG-03)', () => {
     createdOrgIds.push(res.body.id);
 
     const membership = await prisma.membership.findUnique({
-      where: { userId_organizationId: { userId: userA.id, organizationId: res.body.id } },
+      where: {
+        userId_organizationId: {
+          userId: userA.id,
+          organizationId: res.body.id,
+        },
+      },
     });
     expect(membership?.role).toBe('OWNER');
   });
