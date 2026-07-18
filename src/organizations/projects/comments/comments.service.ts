@@ -7,6 +7,7 @@ import {
 import { OrgRole } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ProjectsService } from '../projects.service';
+import { ActivityService } from '../activity/activity.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 
 // authorClient is included even though nothing populates it yet —
@@ -25,6 +26,7 @@ export class CommentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projectsService: ProjectsService,
+    private readonly activityService: ActivityService,
   ) {}
 
   // Comments attach to exactly one of Task, FileAsset, or the Project
@@ -57,10 +59,18 @@ export class CommentsService {
       });
       if (!task) throw new NotFoundException('Task not found in this project');
 
-      return this.prisma.comment.create({
+      const comment = await this.prisma.comment.create({
         data: { taskId: dto.taskId, authorMembershipId: membershipId, body: dto.body },
         include: COMMENT_INCLUDE,
       });
+      await this.activityService.record(
+        projectId,
+        'comment.created',
+        'MEMBERSHIP',
+        membershipId,
+        { commentId: comment.id, targetType: 'task', targetId: dto.taskId },
+      );
+      return comment;
     }
 
     if (dto.fileAssetId) {
@@ -69,7 +79,7 @@ export class CommentsService {
       });
       if (!file) throw new NotFoundException('File not found in this project');
 
-      return this.prisma.comment.create({
+      const comment = await this.prisma.comment.create({
         data: {
           fileAssetId: dto.fileAssetId,
           authorMembershipId: membershipId,
@@ -77,12 +87,28 @@ export class CommentsService {
         },
         include: COMMENT_INCLUDE,
       });
+      await this.activityService.record(
+        projectId,
+        'comment.created',
+        'MEMBERSHIP',
+        membershipId,
+        { commentId: comment.id, targetType: 'file', targetId: dto.fileAssetId },
+      );
+      return comment;
     }
 
-    return this.prisma.comment.create({
+    const comment = await this.prisma.comment.create({
       data: { projectId, authorMembershipId: membershipId, body: dto.body },
       include: COMMENT_INCLUDE,
     });
+    await this.activityService.record(
+      projectId,
+      'comment.created',
+      'MEMBERSHIP',
+      membershipId,
+      { commentId: comment.id, targetType: 'project', targetId: projectId },
+    );
+    return comment;
   }
 
   // Exactly one filter is meaningful at a time — pass taskId to get a

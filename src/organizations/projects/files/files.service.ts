@@ -3,6 +3,7 @@ import { OrgRole } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ProjectsService } from '../projects.service';
 import { CloudinaryService } from './cloudinary.service';
+import { ActivityService } from '../activity/activity.service';
 import { CreateFileAssetDto } from './dto/create-file-asset.dto';
 
 // Same reasoning as TASK_INCLUDE: a MEMBER can't call the OWNER/ADMIN-only
@@ -19,6 +20,7 @@ export class FilesService {
     private readonly prisma: PrismaService,
     private readonly projectsService: ProjectsService,
     private readonly cloudinary: CloudinaryService,
+    private readonly activityService: ActivityService,
   ) {}
 
   // Files are project working material, same bucket as Tasks — any
@@ -69,7 +71,7 @@ export class FilesService {
       );
     }
 
-    return this.prisma.fileAsset.create({
+    const file = await this.prisma.fileAsset.create({
       data: {
         projectId,
         uploaderMembershipId: membershipId,
@@ -81,6 +83,16 @@ export class FilesService {
       },
       include: FILE_INCLUDE,
     });
+
+    await this.activityService.record(
+      projectId,
+      'file.uploaded',
+      'MEMBERSHIP',
+      membershipId,
+      { fileId: file.id, originalName: file.originalName },
+    );
+
+    return file;
   }
 
   async findAll(

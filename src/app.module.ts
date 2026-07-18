@@ -9,11 +9,12 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { EmailModule } from './email/email.module';
 import { ClientsModule } from './organizations/clients/clients.module';
 import { ProjectsModule } from './organizations/projects/projects.module';
-import { TasksModule } from './organizations/projects/tasks/tasks.module';
-import { MilestonesModule } from './organizations/projects/milestones/milestones.module';
 import { FilesModule } from './organizations/projects/files/files.module';
 import { CommentsModule } from './organizations/projects/comments/comments.module';
 
+// TasksController/MilestonesController are registered inside
+// ProjectsModule directly (see projects.module.ts) — there is no
+// separate TasksModule/MilestonesModule, and there shouldn't be one.
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -26,8 +27,6 @@ import { CommentsModule } from './organizations/projects/comments/comments.modul
     OrganizationsModule,
     ClientsModule,
     ProjectsModule,
-    TasksModule,
-    MilestonesModule,
     FilesModule,
     CommentsModule,
   ],

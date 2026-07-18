@@ -6,6 +6,7 @@ import {
 import { OrgRole } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ProjectsService } from '../projects.service';
+import { ActivityService } from '../activity/activity.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskFilterDto } from './dto/task-filter.dto';
@@ -26,6 +27,7 @@ export class TasksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projectsService: ProjectsService,
+    private readonly activityService: ActivityService,
   ) {}
 
   async create(
@@ -123,14 +125,14 @@ export class TasksService {
       membershipId,
       role,
     );
-    await this.assertInProject(projectId, taskId);
+    const existing = await this.assertInProject(projectId, taskId);
 
     if (dto.milestoneId)
       await this.assertMilestoneInProject(projectId, dto.milestoneId);
     if (dto.assigneeId)
       await this.assertValidAssignee(organizationId, projectId, dto.assigneeId);
 
-    return this.prisma.task.update({
+    const updated = await this.prisma.task.update({
       where: { id: taskId },
       data: {
         title: dto.title,
@@ -143,6 +145,26 @@ export class TasksService {
       },
       include: TASK_INCLUDE,
     });
+
+    // Status-change only — a title/description edit isn't
+    // activity-worthy. "task.completed" gets its own type since it's
+    // named explicitly in both the schema comment and the V5 demo script.
+    if (dto.status && dto.status !== existing.status) {
+      await this.activityService.record(
+        projectId,
+        dto.status === 'DONE' ? 'task.completed' : 'task.status_changed',
+        'MEMBERSHIP',
+        membershipId,
+        {
+          taskId,
+          taskTitle: updated.title,
+          fromStatus: existing.status,
+          toStatus: updated.status,
+        },
+      );
+    }
+
+    return updated;
   }
 
   async remove(
