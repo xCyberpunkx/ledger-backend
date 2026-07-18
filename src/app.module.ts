@@ -9,6 +9,10 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { EmailModule } from './email/email.module';
 import { ClientsModule } from './organizations/clients/clients.module';
 import { ProjectsModule } from './organizations/projects/projects.module';
+import { TasksModule } from './organizations/projects/tasks/tasks.module';
+import { MilestonesModule } from './organizations/projects/milestones/milestones.module';
+import { FilesModule } from './organizations/projects/files/files.module';
+import { CommentsModule } from './organizations/projects/comments/comments.module';
 
 @Module({
   imports: [
@@ -22,11 +26,10 @@ import { ProjectsModule } from './organizations/projects/projects.module';
     OrganizationsModule,
     ClientsModule,
     ProjectsModule,
-    // V3 adds: TasksModule, MilestonesModule
-    // V4 adds: FilesModule, CommentsModule
-    // V5 adds: ActivityModule, NotificationsModule (reuses EmailModule)
-    // V6 adds: DashboardModule, SearchModule
-    // V7 adds: PortalModule
+    TasksModule,
+    MilestonesModule,
+    FilesModule,
+    CommentsModule,
   ],
 })
 export class AppModule {}
