@@ -10,13 +10,18 @@ import { MilestonesService } from './milestones/milestones.service';
 import { TasksController } from './tasks/tasks.controller';
 import { TasksService } from './tasks/tasks.service';
 import { ActivityController } from './activity/activity.controller';
+import { DashboardController } from './dashboard/dashboard.controller';
+import { DashboardService } from './dashboard/dashboard.service';
 
-// Tasks/Milestones/Activity all live here directly, not in their own
-// modules — each needs ProjectsService injected (assertAccess), which
-// is already exported here; a separate module would just re-import
-// this one for that anyway. ActivityModule is imported for
-// TasksService (which emits ActivityEvent rows on status change) and
-// for ActivityController (which reads them back).
+// Tasks/Milestones/Activity/Dashboard all live here directly, not in
+// their own modules — each needs ProjectsService injected
+// (assertAccess or the findAll scoping it wraps), which is already
+// exported here; a separate module would just re-import this one for
+// that anyway. ActivityModule is imported for TasksService (which
+// emits ActivityEvent rows on status change) and for ActivityController
+// (which reads them back) — DashboardService reads ActivityEvent too,
+// via PrismaService directly (PrismaModule is global), no import needed
+// for that part.
 @Module({
   imports: [UsersModule, ActivityModule],
   controllers: [
@@ -24,6 +29,7 @@ import { ActivityController } from './activity/activity.controller';
     MilestonesController,
     TasksController,
     ActivityController,
+    DashboardController,
   ],
   providers: [
     ProjectsService,
@@ -31,6 +37,7 @@ import { ActivityController } from './activity/activity.controller';
     OrgRoleGuard,
     MilestonesService,
     TasksService,
+    DashboardService,
   ],
   exports: [ProjectsService],
 })

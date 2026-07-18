@@ -11,10 +11,6 @@ import { ClientsModule } from './organizations/clients/clients.module';
 import { ProjectsModule } from './organizations/projects/projects.module';
 import { FilesModule } from './organizations/projects/files/files.module';
 import { CommentsModule } from './organizations/projects/comments/comments.module';
-
-// TasksController/MilestonesController are registered inside
-// ProjectsModule directly (see projects.module.ts) — there is no
-// separate TasksModule/MilestonesModule, and there shouldn't be one.
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
