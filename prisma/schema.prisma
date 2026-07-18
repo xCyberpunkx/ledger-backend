@@ -47,6 +47,8 @@ model User {
   updatedAt   DateTime @updatedAt
 
   memberships Membership[]
+  clientPortalLinks Client[] @relation("ClientPortalUser")
+
 }
 
 // The tenant boundary. Everything else hangs off an Organization.
@@ -123,8 +125,11 @@ model Client {
   portalInvites  ClientPortalInvite[]
   uploadedFiles  FileAsset[] @relation("FileUploaderClient")
   comments       Comment[]
+userId String?
 
+  user   User? @relation("ClientPortalUser", fields: [userId], references: [id], onDelete: SetNull)
   @@index([organizationId])
+  @@index([userId])
 }
 
 model Project {
