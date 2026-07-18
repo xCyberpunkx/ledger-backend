@@ -66,6 +66,19 @@ export class ProjectsService {
     membershipId: string,
     role: OrgRole,
   ) {
+    return this.assertAccess(organizationId, projectId, membershipId, role);
+  }
+
+  // Public and reused by MilestonesService/TasksService — "can this
+  // membership touch this project at all" is exactly the same question
+  // whether you're viewing the project itself, its milestones, or its
+  // tasks. One implementation, not three copies that could drift apart.
+  async assertAccess(
+    organizationId: string,
+    projectId: string,
+    membershipId: string,
+    role: OrgRole,
+  ) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, organizationId },
       include: { client: { select: { id: true, name: true } } },
@@ -162,6 +175,34 @@ export class ProjectsService {
     if (!assignment) throw new NotFoundException('Assignment not found');
     await this.prisma.projectAssignment.delete({ where: { id: assignmentId } });
     return { deleted: true };
+  }
+
+  // Scoped to exactly who's valid as a task assignee on THIS project —
+  // OWNER/ADMIN (implicit access) plus anyone with a ProjectAssignment
+  // here. Deliberately NOT the same as GET /organizations/:id/members
+  // (org-wide, OWNER/ADMIN only) — a MEMBER creating a task on their own
+  // assigned project needs to see who they can assign it to, and they
+  // can't call that endpoint. This one only reveals people relevant to
+  // THIS project, not the org's full roster.
+  async getAssignableMembers(
+    organizationId: string,
+    projectId: string,
+    membershipId: string,
+    role: OrgRole,
+  ) {
+    await this.assertAccess(organizationId, projectId, membershipId, role);
+
+    const admins = await this.prisma.membership.findMany({
+      where: { organizationId, role: { in: [OrgRole.OWNER, OrgRole.ADMIN] } },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    const assigned = await this.prisma.membership.findMany({
+      where: { organizationId, projectAssignments: { some: { projectId } } },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+
+    const byId = new Map([...admins, ...assigned].map((m) => [m.id, m]));
+    return Array.from(byId.values());
   }
 
   private async assertInOrg(organizationId: string, projectId: string) {

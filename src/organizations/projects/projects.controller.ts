@@ -82,6 +82,20 @@ export class ProjectsController {
     return this.projectsService.remove(organizationId, projectId);
   }
 
+  @Get(':projectId/assignable-members')
+  getAssignableMembers(
+    @Param('organizationId') organizationId: string,
+    @Param('projectId') projectId: string,
+    @CurrentMembership() membership: Membership,
+  ) {
+    return this.projectsService.getAssignableMembers(
+      organizationId,
+      projectId,
+      membership.id,
+      membership.role,
+    );
+  }
+
   @Post(':projectId/assignments')
   @Roles(OrgRole.OWNER, OrgRole.ADMIN)
   assign(
