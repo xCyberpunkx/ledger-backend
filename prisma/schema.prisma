@@ -280,4 +280,5 @@ model ClientPortalInvite {
 
   @@index([clientId])
   @@index([projectId])
+  
 }

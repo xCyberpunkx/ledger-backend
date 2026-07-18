@@ -46,18 +46,38 @@ export class ProjectsService {
   // "this project is for Acme Co" is core to doing the work; the rest
   // of Acme's contact record (email, other projects) isn't.
   findAll(organizationId: string, membershipId: string, role: OrgRole) {
-    if (role === OrgRole.OWNER || role === OrgRole.ADMIN) {
-      return this.prisma.project.findMany({
-        where: { organizationId },
-        include: { client: { select: { id: true, name: true } } },
-        orderBy: { createdAt: 'desc' },
-      });
-    }
     return this.prisma.project.findMany({
-      where: { organizationId, assignments: { some: { membershipId } } },
+      where: this.visibleProjectsWhere(organizationId, membershipId, role),
       include: { client: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  // Same OWNER/ADMIN-sees-all / MEMBER-sees-assigned rule as findAll,
+  // extracted so SearchService can scope its project/task queries to
+  // this exact set of project ids without a second, hand-rolled copy
+  // of the visibility logic that could quietly drift from PROJECT-03.
+  private visibleProjectsWhere(
+    organizationId: string,
+    membershipId: string,
+    role: OrgRole,
+  ) {
+    if (role === OrgRole.OWNER || role === OrgRole.ADMIN) {
+      return { organizationId };
+    }
+    return { organizationId, assignments: { some: { membershipId } } };
+  }
+
+  async getVisibleProjectIds(
+    organizationId: string,
+    membershipId: string,
+    role: OrgRole,
+  ): Promise<string[]> {
+    const projects = await this.prisma.project.findMany({
+      where: this.visibleProjectsWhere(organizationId, membershipId, role),
+      select: { id: true },
+    });
+    return projects.map((p) => p.id);
   }
 
   async findOne(
